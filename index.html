@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Rekap Absensi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-database-compat.js"></script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+    <div class="flex flex-col lg:flex-row h-screen">
+        <div class="w-full lg:w-1/4 bg-white p-8 border-r border-gray-200 flex flex-col items-center shadow-md">
+            <h1 class="text-xl font-black text-indigo-600 mb-8 tracking-tighter">DASHBOARD ABSENSI</h1>
+            
+            <div class="bg-indigo-50 p-6 rounded-3xl border-2 border-indigo-100 flex flex-col items-center">
+                <div id="qrcode" class="bg-white p-2 rounded-lg shadow-sm"></div>
+                <p class="mt-6 text-center text-sm font-bold text-indigo-900 leading-tight">
+                    SCAN UNTUK ABSEN<br>
+                    <span class="font-normal text-gray-500">Berlaku Setiap Hari</span>
+                </p>
+            </div>
+
+            <div class="mt-auto w-full pt-8">
+                <div class="bg-indigo-600 text-white p-4 rounded-2xl">
+                    <p class="text-xs opacity-80">Total Hadir Hari Ini:</p>
+                    <h3 id="counter" class="text-3xl font-bold">0</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex-1 p-8 overflow-y-auto">
+            <div class="flex justify-between items-center mb-8">
+                <h2 class="text-2xl font-bold text-gray-800">Daftar Kehadiran</h2>
+                <div class="bg-white px-4 py-2 rounded-lg border border-gray-200 text-sm text-gray-600" id="currentDate"></div>
+            </div>
+
+            <div class="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-gray-50 text-gray-400 text-xs uppercase tracking-widest">
+                            <th class="p-5 font-semibold">No</th>
+                            <th class="p-5 font-semibold">Nama Siswa</th>
+                            <th class="p-5 font-semibold">Jam Masuk</th>
+                            <th class="p-5 font-semibold">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rekapTable" class="text-gray-700">
+                        </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- KONFIGURASI FIREBASE (GANTI DENGAN MILIKMU) ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyDR0dZWEWV4UlGtkyuHRbObARfJzCtrNfg",
+            authDomain: "absen-kelas1.firebaseapp.com",
+            databaseURL: "https://absen-kelas1-default-rtdb.asia-southeast1.firebasedatabase.app/",
+            projectId: "absen-kelas1",
+            storageBucket: "absen-kelas1.firebasestorage.app",
+            messagingSenderId: "44431390321",
+            appId: "1:44431390321:web:4657243af4a5bfb953cdd0"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const tglHariIni = new Date().toISOString().split('T')[0];
+
+        // 1. Generate QR Code (Ganti URL dengan link Website Siswa kamu)
+        const linkAbsen = "https://xipermesinanb.github.io/form-absen/"; 
+        new QRCode(document.getElementById("qrcode"), {
+            text: linkAbsen,
+            width: 180,
+            height: 180,
+            colorDark : "#4f46e5",
+            colorLight : "#ffffff"
+        });
+
+        document.getElementById('currentDate').innerText = new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+        // 2. Baca Data Real-time dari Firebase
+        db.ref('rekap_absen/' + tglHariIni).on('value', (snapshot) => {
+            const tableBody = document.getElementById('rekapTable');
+            const counter = document.getElementById('counter');
+            tableBody.innerHTML = "";
+            
+            let i = 1;
+            let total = 0;
+
+            snapshot.forEach((child) => {
+                const data = child.val();
+                const row = `
+                    <tr class="border-b border-gray-50 hover:bg-indigo-50/30 transition-colors animate-in fade-in duration-500">
+                        <td class="p-5 text-gray-400 text-sm">${i++}</td>
+                        <td class="p-5 font-semibold">${data.nama}</td>
+                        <td class="p-5 text-indigo-600 font-mono text-sm">${data.waktu}</td>
+                        <td class="p-5"><span class="bg-green-100 text-green-600 px-3 py-1 rounded-full text-[10px] font-black uppercase">Masuk</span></td>
+                    </tr>
+                `;
+                tableBody.insertAdjacentHTML('afterbegin', row);
+                total++;
+            });
+            counter.innerText = total;
+        });
+    </script>
+</body>
+</html>
